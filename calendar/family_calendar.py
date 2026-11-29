@@ -7,10 +7,7 @@ from datetime import date, datetime, time, timedelta
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
-import setup
-
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
-setup.SCOPES = SCOPES
 
 
 def calendar_id():
@@ -20,17 +17,30 @@ def calendar_id():
     return value
 
 
-def flow(**kwargs):
+def google_account():
+    value = os.environ.get("DOBBY_GOOGLE_ACCOUNT", "").strip()
+    if not value:
+        raise SystemExit("Configure DOBBY_GOOGLE_ACCOUNT with the approved Google account.")
+    return value
+
+
+def calendar_setup():
+    import setup
+
+    setup.SCOPES = SCOPES
+    return setup
+
+
+def flow(setup, **kwargs):
     from google_auth_oauthlib.flow import Flow
     return Flow.from_client_secrets_file(str(setup.CLIENT_SECRET_PATH), scopes=SCOPES, **kwargs)
 
 
 def begin():
     calendar_id()
-    account = os.environ.get("DOBBY_GOOGLE_ACCOUNT", "").strip()
-    if not account:
-        raise SystemExit("Configure DOBBY_GOOGLE_ACCOUNT with the approved Google account.")
-    f = flow(redirect_uri=setup.REDIRECT_URI, autogenerate_code_verifier=True)
+    account = google_account()
+    setup = calendar_setup()
+    f = flow(setup, redirect_uri=setup.REDIRECT_URI, autogenerate_code_verifier=True)
     url, state = f.authorization_url(access_type="offline", prompt="consent select_account", login_hint=account)
     setup._save_pending_auth(state=state, code_verifier=f.code_verifier)
     print(url)
@@ -38,13 +48,14 @@ def begin():
 
 def finish():
     calendar_id()
+    setup = calendar_setup()
     pending = setup._load_pending_auth()
     callback = getpass.getpass("Paste the full OAuth redirect URL (hidden): ").strip()
     parsed = urlsplit(callback)
     params = parse_qs(parsed.query)
     if (parsed.scheme, parsed.netloc, parsed.path) not in {("http", "localhost:1", ""), ("http", "localhost:1", "/")} or params.get("state") != [pending["state"]] or len(params.get("code", [])) != 1:
         raise SystemExit("Invalid redirect or OAuth state; use the full URL from this session.")
-    f = flow(redirect_uri=pending["redirect_uri"], state=pending["state"], code_verifier=pending["code_verifier"])
+    f = flow(setup, redirect_uri=pending["redirect_uri"], state=pending["state"], code_verifier=pending["code_verifier"])
     try:
         token = f.fetch_token(code=params["code"][0], timeout=20)
     except Exception as exc:
@@ -63,6 +74,7 @@ def finish():
 
 def calendar_events():
     calendar_id()
+    setup = calendar_setup()
     if setup._load_token_payload().get("scopes") != SCOPES or not setup.check_auth(quiet=True):
         raise SystemExit("No valid Calendar-only token.")
 
@@ -93,11 +105,15 @@ def list_week(events, meta, monday):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("begin", "finish", "check"):
+    for name in ("begin", "finish", "check", "validate-config"):
         sub.add_parser(name)
     sub.add_parser("week").add_argument("monday", type=date.fromisoformat)
     args = parser.parse_args()
-    if args.action == "begin":
+    if args.action == "validate-config":
+        calendar_id()
+        google_account()
+        print("Calendar configuration checks passed.")
+    elif args.action == "begin":
         begin()
     elif args.action == "finish":
         finish()

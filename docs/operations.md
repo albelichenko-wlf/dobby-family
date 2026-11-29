@@ -2,6 +2,8 @@
 
 An authorized operator performs these steps after the owner approves the release. GitHub Actions only runs checks. Use the organization's approved VM access, backup storage, and credential recovery procedures. Record release metadata privately and omit credential values, logs containing family data, and OAuth material.
 
+For PR #1, complete the [Calendar migration checklist](calendar-migration.md) alongside this runbook.
+
 ## Prepare a release
 
 1. Select a reviewed commit on `main` with passing checks and record its full SHA. Review the diff against the live release and identify which runtime files change. Changes to Hermes itself, its dependencies, permissions, or persistent state need their own reviewed compatibility and recovery plan.

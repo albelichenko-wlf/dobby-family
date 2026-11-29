@@ -2,7 +2,7 @@ import argparse
 import json
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
-from family_calendar import calendar_events, CALENDAR
+from family_calendar import calendar_events, calendar_id
 
 TZ = ZoneInfo("Europe/Zurich")
 
@@ -46,14 +46,14 @@ delete.add_argument("--id", required=True)
 delete.add_argument("--yes", action="store_true", required=True)
 
 args = p.parse_args()
-events = calendar_events()
 
 if args.action == "list":
     if not 1 <= args.days <= 365:
         p.error("--days must be between 1 and 365")
+    events = calendar_events()
     now = datetime.now(TZ)
     response = events.list(
-        calendarId=CALENDAR,
+        calendarId=calendar_id(),
         timeMin=now.isoformat(),
         timeMax=(now + timedelta(days=args.days)).isoformat(),
         singleEvents=True,
@@ -72,22 +72,23 @@ elif args.action == "create":
         value = getattr(args, field)
         if value is not None:
             body[field] = value
-    created = events.insert(calendarId=CALENDAR, body=body).execute()
-    result = events.get(calendarId=CALENDAR, eventId=created["id"]).execute()
+    result = calendar_events().insert(calendarId=calendar_id(), body=body).execute()
 
 elif args.action == "move":
-    result = events.patch(
-        calendarId=CALENDAR,
+    body = schedule(args.start, args.end)
+    result = calendar_events().patch(
+        calendarId=calendar_id(),
         eventId=args.id,
-        body=schedule(args.start, args.end)
+        body=body
     ).execute()
 
 elif args.action == "delete":
+    events = calendar_events()
     event = events.get(
-        calendarId=CALENDAR, eventId=args.id
+        calendarId=calendar_id(), eventId=args.id
     ).execute()
     events.delete(
-        calendarId=CALENDAR, eventId=args.id
+        calendarId=calendar_id(), eventId=args.id
     ).execute()
     result = {
         "status": "deleted",

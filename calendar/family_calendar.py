@@ -1,8 +1,8 @@
-"""Headless read-only OAuth and event listing for the configured family calendar."""
+"""Headless OAuth and read-only event listing for the configured family calendar."""
 import argparse
 import getpass
 import json
-import sys
+import os
 from datetime import date, datetime, time, timedelta
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
@@ -10,9 +10,14 @@ from zoneinfo import ZoneInfo
 import setup
 
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
-ACCOUNT = "dobby.belichenko@gmail.com"
-CALENDAR = "b097f6dde52cb1ce91ab621affcd223a8248b3118307ddd718ec2286955dc259@group.calendar.google.com"
 setup.SCOPES = SCOPES
+
+
+def calendar_id():
+    value = os.environ.get("DOBBY_CALENDAR_ID", "").strip()
+    if not value.endswith("@group.calendar.google.com") or value.startswith("@"):
+        raise SystemExit("Configure DOBBY_CALENDAR_ID with the approved shared calendar ID.")
+    return value
 
 
 def flow(**kwargs):
@@ -21,13 +26,18 @@ def flow(**kwargs):
 
 
 def begin():
+    calendar_id()
+    account = os.environ.get("DOBBY_GOOGLE_ACCOUNT", "").strip()
+    if not account:
+        raise SystemExit("Configure DOBBY_GOOGLE_ACCOUNT with the approved Google account.")
     f = flow(redirect_uri=setup.REDIRECT_URI, autogenerate_code_verifier=True)
-    url, state = f.authorization_url(access_type="offline", prompt="consent select_account", login_hint=ACCOUNT)
+    url, state = f.authorization_url(access_type="offline", prompt="consent select_account", login_hint=account)
     setup._save_pending_auth(state=state, code_verifier=f.code_verifier)
     print(url)
 
 
 def finish():
+    calendar_id()
     pending = setup._load_pending_auth()
     callback = getpass.getpass("Paste the full OAuth redirect URL (hidden): ").strip()
     parsed = urlsplit(callback)
@@ -48,27 +58,30 @@ def finish():
     payload["scopes"] = SCOPES
     setup.write_private_json(setup.TOKEN_PATH, payload)
     setup.PENDING_AUTH_PATH.unlink(missing_ok=True)
-    print("Calendar read-only token saved. Run check to verify calendar access.")
+    print("Calendar token saved. Run check to verify calendar access.")
 
 
 def calendar_events():
-    from google.oauth2.credentials import Credentials
-    from googleapiclient.discovery import build
+    calendar_id()
     if setup._load_token_payload().get("scopes") != SCOPES or not setup.check_auth(quiet=True):
         raise SystemExit("No valid Calendar-only token.")
+
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+
     creds = Credentials.from_authorized_user_file(str(setup.TOKEN_PATH))
     return build("calendar", "v3", credentials=creds).events()
 
 
 def metadata(events):
-    return events.list(calendarId=CALENDAR, maxResults=1, fields="summary,timeZone,accessRole").execute()
+    return events.list(calendarId=calendar_id(), maxResults=1, fields="summary,timeZone,accessRole").execute()
 
 
 def list_week(events, meta, monday):
     tz = ZoneInfo(meta["timeZone"])
     start = datetime.combine(monday, time.min, tz)
     end = datetime.combine(monday + timedelta(days=7), time.min, tz)
-    req = events.list(calendarId=CALENDAR, timeMin=start.isoformat(), timeMax=end.isoformat(), singleEvents=True, orderBy="startTime", fields="nextPageToken,items(summary,start,end,status)")
+    req = events.list(calendarId=calendar_id(), timeMin=start.isoformat(), timeMax=end.isoformat(), singleEvents=True, orderBy="startTime", fields="nextPageToken,items(summary,start,end,status)")
     items = []
     while req is not None:
         page = req.execute()

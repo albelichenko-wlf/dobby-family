@@ -16,3 +16,7 @@ __pycache__/
 .venv/
 backups/
 logs/
+
+.venv/
+.pytest_cache/
+.ruff_cache/

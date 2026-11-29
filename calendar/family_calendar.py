@@ -1,40 +1,61 @@
-"""Headless read-only OAuth and event listing for the configured family calendar."""
+"""Headless OAuth and read-only event listing for the configured family calendar."""
 import argparse
 import getpass
 import json
-import sys
+import os
 from datetime import date, datetime, time, timedelta
 from urllib.parse import parse_qs, urlsplit
 from zoneinfo import ZoneInfo
 
-import setup
-
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
-ACCOUNT = "dobby.belichenko@gmail.com"
-CALENDAR = "b097f6dde52cb1ce91ab621affcd223a8248b3118307ddd718ec2286955dc259@group.calendar.google.com"
-setup.SCOPES = SCOPES
 
 
-def flow(**kwargs):
+def calendar_id():
+    value = os.environ.get("DOBBY_CALENDAR_ID", "").strip()
+    if not value.endswith("@group.calendar.google.com") or value.startswith("@"):
+        raise SystemExit("Configure DOBBY_CALENDAR_ID with the approved shared calendar ID.")
+    return value
+
+
+def google_account():
+    value = os.environ.get("DOBBY_GOOGLE_ACCOUNT", "").strip()
+    if not value:
+        raise SystemExit("Configure DOBBY_GOOGLE_ACCOUNT with the approved Google account.")
+    return value
+
+
+def calendar_setup():
+    import setup
+
+    setup.SCOPES = SCOPES
+    return setup
+
+
+def flow(setup, **kwargs):
     from google_auth_oauthlib.flow import Flow
     return Flow.from_client_secrets_file(str(setup.CLIENT_SECRET_PATH), scopes=SCOPES, **kwargs)
 
 
 def begin():
-    f = flow(redirect_uri=setup.REDIRECT_URI, autogenerate_code_verifier=True)
-    url, state = f.authorization_url(access_type="offline", prompt="consent select_account", login_hint=ACCOUNT)
+    calendar_id()
+    account = google_account()
+    setup = calendar_setup()
+    f = flow(setup, redirect_uri=setup.REDIRECT_URI, autogenerate_code_verifier=True)
+    url, state = f.authorization_url(access_type="offline", prompt="consent select_account", login_hint=account)
     setup._save_pending_auth(state=state, code_verifier=f.code_verifier)
     print(url)
 
 
 def finish():
+    calendar_id()
+    setup = calendar_setup()
     pending = setup._load_pending_auth()
     callback = getpass.getpass("Paste the full OAuth redirect URL (hidden): ").strip()
     parsed = urlsplit(callback)
     params = parse_qs(parsed.query)
     if (parsed.scheme, parsed.netloc, parsed.path) not in {("http", "localhost:1", ""), ("http", "localhost:1", "/")} or params.get("state") != [pending["state"]] or len(params.get("code", [])) != 1:
         raise SystemExit("Invalid redirect or OAuth state; use the full URL from this session.")
-    f = flow(redirect_uri=pending["redirect_uri"], state=pending["state"], code_verifier=pending["code_verifier"])
+    f = flow(setup, redirect_uri=pending["redirect_uri"], state=pending["state"], code_verifier=pending["code_verifier"])
     try:
         token = f.fetch_token(code=params["code"][0], timeout=20)
     except Exception as exc:
@@ -48,27 +69,31 @@ def finish():
     payload["scopes"] = SCOPES
     setup.write_private_json(setup.TOKEN_PATH, payload)
     setup.PENDING_AUTH_PATH.unlink(missing_ok=True)
-    print("Calendar read-only token saved. Run check to verify calendar access.")
+    print("Calendar token saved. Run check to verify calendar access.")
 
 
 def calendar_events():
-    from google.oauth2.credentials import Credentials
-    from googleapiclient.discovery import build
+    calendar_id()
+    setup = calendar_setup()
     if setup._load_token_payload().get("scopes") != SCOPES or not setup.check_auth(quiet=True):
         raise SystemExit("No valid Calendar-only token.")
+
+    from google.oauth2.credentials import Credentials
+    from googleapiclient.discovery import build
+
     creds = Credentials.from_authorized_user_file(str(setup.TOKEN_PATH))
     return build("calendar", "v3", credentials=creds).events()
 
 
 def metadata(events):
-    return events.list(calendarId=CALENDAR, maxResults=1, fields="summary,timeZone,accessRole").execute()
+    return events.list(calendarId=calendar_id(), maxResults=1, fields="summary,timeZone,accessRole").execute()
 
 
 def list_week(events, meta, monday):
     tz = ZoneInfo(meta["timeZone"])
     start = datetime.combine(monday, time.min, tz)
     end = datetime.combine(monday + timedelta(days=7), time.min, tz)
-    req = events.list(calendarId=CALENDAR, timeMin=start.isoformat(), timeMax=end.isoformat(), singleEvents=True, orderBy="startTime", fields="nextPageToken,items(summary,start,end,status)")
+    req = events.list(calendarId=calendar_id(), timeMin=start.isoformat(), timeMax=end.isoformat(), singleEvents=True, orderBy="startTime", fields="nextPageToken,items(summary,start,end,status)")
     items = []
     while req is not None:
         page = req.execute()
@@ -80,11 +105,15 @@ def list_week(events, meta, monday):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
-    for name in ("begin", "finish", "check"):
+    for name in ("begin", "finish", "check", "validate-config"):
         sub.add_parser(name)
     sub.add_parser("week").add_argument("monday", type=date.fromisoformat)
     args = parser.parse_args()
-    if args.action == "begin":
+    if args.action == "validate-config":
+        calendar_id()
+        google_account()
+        print("Calendar configuration checks passed.")
+    elif args.action == "begin":
         begin()
     elif args.action == "finish":
         finish()

@@ -2,15 +2,34 @@ name: Dobby checks
 
 on:
   push:
+    branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  syntax:
-    runs-on: ubuntu-latest
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.14'
-      - name: Check Python syntax
-        run: python -m compileall -q calendar/
+          python-version-file: .python-version
+      - name: Install pinned tooling
+        run: python -m pip install uv==0.13.10
+      - name: Install locked dependencies
+        run: uv sync --locked
+      - name: Check syntax
+        run: uv run --no-sync python -m compileall -q calendar tests
+      - name: Check test lint
+        run: uv run --no-sync ruff check tests
+      - name: Run offline Calendar tests
+        run: uv run --no-sync pytest -q

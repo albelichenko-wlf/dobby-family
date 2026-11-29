@@ -1,0 +1,6 @@
+{
+  "name": "Dobby Family OS",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "postCreateCommand": "uv sync --locked --python 3.14.2"
+}

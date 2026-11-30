@@ -1,0 +1,39 @@
+From: parent@example.invalid
+To: butler@example.invalid
+Subject: Fwd: fictional document
+Date: Mon, 30 Nov 2026 10:00:00 +0000
+Message-ID: <body-forward@example.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="fictional-outer-body-forward-v04"
+
+--fictional-outer-body-forward-v04
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Manually forwarding this fictional document for the family archive.
+
+--fictional-outer-body-forward-v04
+Content-Type: message/rfc822
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Disposition: attachment
+
+From: school@example.invalid
+To: parent@example.invalid
+Date: Mon, 30 Nov 2026 09:00:00 +0000
+Subject: Fictional document body-forward
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+FICTIONAL BODY-ONLY INVOICE - TEST ONLY
+Fictional River Supplies
+Invoice date: 2026-11-30
+Reference: BODY-INV-004
+School stationery supplies: EUR 45.60
+Total amount: 45.60
+Currency: EUR
+Due date: 2026-12-14
+Synthetic example only; not a real payment request.
+
+--fictional-outer-body-forward-v04--

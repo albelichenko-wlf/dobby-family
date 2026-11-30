@@ -89,7 +89,7 @@ def validate_images(pages, allowed_hashes):
 
 
 def _archive_photos(pages, metadata, submission_id, *, explicit_instruction, drive,
-                    sheets, state_dir, allowed_hashes, synthetic=True, production=False):
+                    sheets, state_dir, allowed_hashes, synthetic=True, production=False, inbox_v04=False):
     """Receipt finalizer/internal seam; public archive_photos remains synthetic-only."""
     if (explicit_instruction is not True or type(production) is not bool
             or (synthetic is not False if production else synthetic is not True)):
@@ -105,6 +105,10 @@ def _archive_photos(pages, metadata, submission_id, *, explicit_instruction, dri
     contents, hashes = validate_images(pages, allowed_hashes)
     if drive.account() != load_settings().account:
         raise Closed('Account verification failed')
+    if production and inbox_v04:
+        from inbox_archive import archive_documents
+        originals=[dict(content=content,name=Path(page).name,mime='image/png' if content.startswith(b'\x89PNG') else 'image/jpeg') for page,content in zip(pages,contents)]
+        return archive_documents(originals,metadata,submission_id,source='Telegram',drive=drive,sheets=sheets,state_dir=state_dir,expected_account=load_settings().account,provenance='telegram_receipt')
     doc_key = namespace + 'doc:' + _digest(submission_id.encode())
     fingerprint = _digest(json.dumps({'hashes': hashes, 'metadata': metadata}, sort_keys=True).encode())
     with locked_state(state_dir) as directory:
@@ -116,34 +120,9 @@ def _archive_photos(pages, metadata, submission_id, *, explicit_instruction, dri
         ledger[request] = fingerprint
         save_ledger(directory, ledger)
 
-        def resource(key, name, mime, parent=None, content=None):
-            found = drive.find(key)
-            if len(found) > 1:
-                raise Closed('Ambiguous Drive resource')
-            if not found:
-                if key in ledger:
-                    raise Closed('Unresolved Drive write; do not retry')
-                ledger[key] = 'pending'
-                save_ledger(directory, ledger)
-                try:
-                    ledger[key] = drive.create(key, name, mime, parent, content)
-                    save_ledger(directory, ledger)
-                except Exception:
-                    raise Closed('Uncertain Drive write; reconcile on next run') from None
-                found = drive.find(key)
-            if len(found) != 1:
-                raise Closed('Drive write not verified')
-            item = found[0]
-            if (item.get('trashed') or item.get('mimeType') != mime or
-                    (parent and item.get('parents') != [parent])):
-                raise Closed('Drive resource type or location changed')
-            if key in ledger and ledger[key] not in ('pending', item['id']):
-                raise Closed('Drive identity changed')
-            if not isinstance(item.get('webViewLink'), str) or not item['webViewLink'].startswith('https://'):
-                raise Closed('Drive API link missing')
-            ledger[key] = item['id']
-            save_ledger(directory, ledger)
-            return item
+        from archive_shared import ArchiveSession
+        session = ArchiveSession(drive, directory, ledger)
+        resource = session.resource
 
         root = resource(namespace + 'root', 'Dobby Family Archive' if production else 'Dobby Document Butler TEST Archive', FOLDER)
         registry = resource(namespace + 'registry', 'Dobby Document Registry' if production else 'Dobby Document Butler TEST Photo Registry', SPREADSHEET, root['id'])
@@ -160,22 +139,8 @@ def _archive_photos(pages, metadata, submission_id, *, explicit_instruction, dri
         links = [item['webViewLink'] for item in images]
         row = [doc_key] + [metadata[field] for field in FIELDS] + [
             json.dumps(metadata['uncertain_fields']), json.dumps(links), folder['webViewLink']]
-        row_key = doc_key + ':row'
-        rows = [r for r in sheets.read(registry['id']) if r and r[0] == doc_key]
-        if not rows:
-            if row_key in ledger:
-                raise Closed('Unresolved registry write; do not retry')
-            ledger[row_key] = 'pending'
-            save_ledger(directory, ledger)
-            try:
-                sheets.append(registry['id'], row)
-            except Exception:
-                raise Closed('Uncertain registry write; reconcile on next run') from None
-            rows = [r for r in sheets.read(registry['id']) if r and r[0] == doc_key]
-        if rows != [row]:
-            raise Closed('Registry row not verified')
-        ledger[row_key] = 'verified'
-        save_ledger(directory, ledger)
+        session.row(doc_key + ':row', row, lambda: sheets.read(registry['id']),
+                    lambda value: sheets.append(registry['id'], value))
         return dict(status='verified', document_key=doc_key, summary=metadata['summary'],
                     uncertain_fields=metadata['uncertain_fields'], image_links=links,
                     folder_link=folder['webViewLink'], registry_link=registry['webViewLink'],

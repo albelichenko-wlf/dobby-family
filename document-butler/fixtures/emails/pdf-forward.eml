@@ -1,0 +1,59 @@
+From: parent@example.invalid
+To: butler@example.invalid
+Subject: Fwd: fictional document
+Date: Mon, 30 Nov 2026 10:00:00 +0000
+Message-ID: <pdf-forward@example.invalid>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="fictional-outer-pdf-forward-v04"
+
+--fictional-outer-pdf-forward-v04
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Manually forwarding this fictional document for the family archive.
+
+--fictional-outer-pdf-forward-v04
+Content-Type: message/rfc822
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+Content-Disposition: attachment
+
+From: school@example.invalid
+To: parent@example.invalid
+Date: Mon, 30 Nov 2026 09:00:00 +0000
+Subject: Fictional document pdf-forward
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="fictional-inner-pdf-v04"
+
+--fictional-inner-pdf-v04
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+
+Fictional test only. Attached is the synthetic invoice. No payment is due.
+
+--fictional-inner-pdf-v04
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="synthetic-invoice.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjMKJeLjz9MKMSAwIG9iago8PAovUHJvZHVjZXIgKHB5cGRmKQo+PgplbmRvYmoKMiAw
+IG9iago8PAovVHlwZSAvUGFnZXMKL0NvdW50IDEKL0tpZHMgWyA0IDAgUiBdCj4+CmVuZG9iagoz
+IDAgb2JqCjw8Ci9UeXBlIC9DYXRhbG9nCi9QYWdlcyAyIDAgUgo+PgplbmRvYmoKNCAwIG9iago8
+PAovVHlwZSAvUGFnZQovUmVzb3VyY2VzIDw8Ci9Gb250IDw8Ci9GMSA1IDAgUgo+Pgo+PgovTWVk
+aWFCb3ggWyAwLjAgMC4wIDYxMiA3OTIgXQovUGFyZW50IDIgMCBSCi9Db250ZW50cyA2IDAgUgo+
+PgplbmRvYmoKNSAwIG9iago8PAovVHlwZSAvRm9udAovU3VidHlwZSAvVHlwZTEKL0Jhc2VGb250
+IC9IZWx2ZXRpY2EKPj4KZW5kb2JqCjYgMCBvYmoKPDwKL0xlbmd0aCAyMzUKPj4Kc3RyZWFtCkJU
+IC9GMSAxMiBUZiA1MCA3NDAgVGQgKFNZTlRIRVRJQyBQSUxPVCAtIE5PVCBBIFJFQUwgSU5WT0lD
+RSkgVGogMCAtMjQgVGQgKGlzc3VlcjogRXhhbXBsZSBUZXN0IFZlbmRvcikgVGogMCAtMjAgVGQg
+KGRhdGU6IDIwMjYtMTEtMjkpIFRqIDAgLTIwIFRkIChhbW91bnQ6IDEyLjM0KSBUaiAwIC0yMCBU
+ZCAoY3VycmVuY3k6IFVTRCkgVGogMCAtMjAgVGQgKHJlZmVyZW5jZTogU1lOVEhFVElDLTAwMSkg
+VGogRVQKZW5kc3RyZWFtCmVuZG9iagp4cmVmCjAgNwowMDAwMDAwMDAwIDY1NTM1IGYgCjAwMDAw
+MDAwMTUgMDAwMDAgbiAKMDAwMDAwMDA1NCAwMDAwMCBuIAowMDAwMDAwMTEzIDAwMDAwIG4gCjAw
+MDAwMDAxNjIgMDAwMDAgbiAKMDAwMDAwMDI5NCAwMDAwMCBuIAowMDAwMDAwMzY0IDAwMDAwIG4g
+CnRyYWlsZXIKPDwKL1NpemUgNwovUm9vdCAzIDAgUgovSW5mbyAxIDAgUgo+PgpzdGFydHhyZWYK
+NjUwCiUlRU9GCg==
+
+--fictional-inner-pdf-v04--
+
+--fictional-outer-pdf-forward-v04--

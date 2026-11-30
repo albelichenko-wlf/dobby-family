@@ -119,7 +119,8 @@ def finalize(request, metadata=None, *, runtime=None, client_factory=None, sessi
                 result = _archive_photos(paths, saved, 'telegram-pilot:' + request,
                                          explicit_instruction=True, drive=drive, sheets=sheets,
                                          state_dir=state, allowed_hashes={p[1] for p in pages},
-                                         synthetic=not production, production=production)
+                                         synthetic=not production, production=production,
+                                         inbox_v04=config.get('inbox_v04_enabled') is True)
             if result.get('status') != 'verified':
                 raise ValueError('Cloud readback incomplete')
             details = '; '.join(f'{field}: {value}' for field, value in saved.items()

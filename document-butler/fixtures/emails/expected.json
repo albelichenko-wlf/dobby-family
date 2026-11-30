@@ -1,0 +1,30 @@
+{
+  "pdf-forward": {
+    "metadata": {
+      "category": "Invoice",
+      "document_type": "Synthetic invoice",
+      "issuer": "Example Test Vendor",
+      "date": "2026-11-29",
+      "summary": "Synthetic test invoice; not a real invoice.",
+      "amount": "12.34",
+      "currency": "USD",
+      "deadline": "",
+      "reference": "SYNTHETIC-001",
+      "uncertain_fields": []
+    }
+  },
+  "body-forward": {
+    "metadata": {
+      "category": "Invoice",
+      "document_type": "Body-only invoice",
+      "issuer": "Fictional River Supplies",
+      "date": "2026-11-30",
+      "summary": "Fictional stationery invoice for EUR 45.60, due 2026-12-14; not a real payment request.",
+      "amount": "45.60",
+      "currency": "EUR",
+      "deadline": "2026-12-14",
+      "reference": "BODY-INV-004",
+      "uncertain_fields": []
+    }
+  }
+}

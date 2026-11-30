@@ -62,6 +62,29 @@ class GoogleDrive:
             if not token:
                 return result
 
+    def by_hash(self, sha):
+        import re
+        if not re.fullmatch(r'[0-9a-f]{64}',sha): raise Closed('Invalid checksum')
+        return self._query("appProperties has { key='sha256' and value='"+sha+"' }")
+
+    def children(self, parent):
+        import re
+        if not re.fullmatch(r'[A-Za-z0-9_-]+',parent): raise Closed('Invalid parent')
+        return self._query("'"+parent+"' in parents")
+
+    def _query(self, condition):
+        query="trashed=false and appProperties has { key='butlerApp' and value='"+APP+"' } and "+condition
+        result=[]; token=None; seen=set()
+        for _ in range(100):
+            page=self.service.files().list(q=query,spaces='drive',pageSize=100,pageToken=token,
+                fields='nextPageToken,incompleteSearch,files(id,name,mimeType,parents,appProperties,trashed,webViewLink)').execute(num_retries=0)
+            if page.get('incompleteSearch'): raise Closed('Incomplete Drive search')
+            result.extend(page.get('files',[])); token=page.get('nextPageToken')
+            if not token: return result
+            if token in seen: raise Closed('Repeated Drive page')
+            seen.add(token)
+        raise Closed('Drive search limit; manual review required')
+
     def create(self, key, name, mime, parent=None, content=None):
         body = {'name':name, 'mimeType':mime, 'appProperties':{'butlerKey':key, 'butlerApp':APP}}
         if parent:
@@ -99,6 +122,48 @@ class GoogleSheets:
 class GooglePhotoSheets(GoogleSheets):
     column_range = 'A:M'
     width = 13
+
+    def _source_exists(self, sheet_id):
+        tabs=self.service.spreadsheets().get(spreadsheetId=sheet_id,fields='sheets(properties(index,title))').execute(num_retries=0)['sheets']
+        return any(t['properties']['title']=='Sources_v04' for t in tabs)
+
+    def migration_plan(self, sheet_id):
+        from inbox_archive import SOURCE_HEADER
+        exists=self._source_exists(sheet_id)
+        if exists and self.read_sources(sheet_id)[0]!=SOURCE_HEADER: raise Closed('Source schema conflict')
+        return {'version':'0.4','tab':'Sources_v04','action':'verify' if exists else 'add_tab_and_header','primary_changes':False}
+
+    def migrate_sources(self, sheet_id, *, authorized=False):
+        """Explicit operator-only seam; never called by poll/finalize or migration-plan."""
+        from inbox_archive import SOURCE_HEADER
+        if authorized is not True: raise Closed('Separate migration authorization required')
+        if self._source_exists(sheet_id):
+            rows=self.read_sources(sheet_id)
+            if rows and rows[0]==SOURCE_HEADER: return
+            raise Closed('Existing source tab requires reconciliation')
+        api=self.service.spreadsheets()
+        api.batchUpdate(spreadsheetId=sheet_id,body={'requests':[{'addSheet':{'properties':{'title':'Sources_v04'}}}]}).execute(num_retries=0)
+        if not self._source_exists(sheet_id): raise Closed('Source tab not verified')
+        values=api.values()
+        rows=values.get(spreadsheetId=sheet_id,range="'Sources_v04'",valueRenderOption='FORMULA').execute(num_retries=0).get('values',[])
+        if rows: raise Closed('Source tab not empty')
+        values.update(spreadsheetId=sheet_id,range="'Sources_v04'!A1:L1",valueInputOption='RAW',body={'majorDimension':'ROWS','values':[SOURCE_HEADER]}).execute(num_retries=0)
+        if self.read_sources(sheet_id)!=[SOURCE_HEADER]: raise Closed('Source header not verified')
+
+    def read_sources(self, sheet_id):
+        from inbox_archive import SOURCE_HEADER
+        if not self._source_exists(sheet_id): raise Closed('Versioned migration required')
+        rows=self.service.spreadsheets().values().get(spreadsheetId=sheet_id,range="'Sources_v04'",majorDimension='ROWS',valueRenderOption='FORMULA').execute(num_retries=0).get('values',[])
+        rows=[r+['']*(12-len(r)) for r in rows]
+        if not rows or rows[0]!=SOURCE_HEADER or any(len(r)!=12 or not all(isinstance(c,str) for c in r) for r in rows): raise Closed('Source schema conflict')
+        if len({r[0] for r in rows})!=len(rows): raise Closed('Ambiguous source rows')
+        return rows
+
+    def append_source(self, sheet_id, row):
+        rows=self.read_sources(sheet_id)
+        if len(row)!=12 or not all(isinstance(c,str) for c in row) or any(r[0]==row[0] for r in rows): raise Closed('Invalid source row')
+        n=len(rows)+1
+        self.service.spreadsheets().values().update(spreadsheetId=sheet_id,range=f"'Sources_v04'!A{n}:L{n}",valueInputOption='RAW',body={'majorDimension':'ROWS','values':[row]}).execute(num_retries=0)
 
     def append(self, sheet_id, row):
         """Write an exact row; caller must hold the photo archive state lock."""

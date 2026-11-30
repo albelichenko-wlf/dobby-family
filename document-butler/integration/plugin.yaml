@@ -1,0 +1,8 @@
+name: dobby-document-butler-pilot
+version: 0.3.0
+description: Exact-byte synthetic Telegram photo pilot with private admission receipts.
+author: Dobby Family
+provides_tools: []
+provides_hooks:
+  - pre_gateway_dispatch
+  - post_gateway_admission

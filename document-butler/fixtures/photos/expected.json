@@ -1,0 +1,26 @@
+{
+  "single_invoice": {
+    "category": "Invoice",
+    "document_type": "invoice",
+    "issuer": "Alpenquill Demo Atelier",
+    "date": "2026-09-14",
+    "summary": "Fictional invoice for a sample stationery design service.",
+    "amount": "148.50",
+    "currency": "CHF",
+    "deadline": "",
+    "reference": "DEMO-AQ-2026-017",
+    "uncertain_fields": []
+  },
+  "school_album": {
+    "category": "School",
+    "document_type": "letter",
+    "issuer": "Cloudberry Demo School",
+    "date": "2026-09-21",
+    "summary": "Two-page family letter about a free nature discovery afternoon on 8 October 2026, 13:30–15:00; bring a rain jacket and water bottle.",
+    "amount": "",
+    "currency": "",
+    "deadline": "",
+    "reference": "",
+    "uncertain_fields": []
+  }
+}

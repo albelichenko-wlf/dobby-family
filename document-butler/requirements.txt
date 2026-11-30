@@ -1,0 +1,6 @@
+# Install only into document-butler/.venv; never Hermes/calendar environment.
+pypdf==7.2.0
+google-api-python-client==2.201.0
+google-auth==2.62.0
+google-auth-oauthlib==1.5.0
+Pillow==13.0.0

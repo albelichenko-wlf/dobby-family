@@ -1,0 +1,28 @@
+{
+  "method": "Hermes native vision via vision_analyze; read image pixels before opening expected.json",
+  "single_invoice": {
+    "category": "Invoice",
+    "document_type": "Swiss invoice",
+    "issuer": "Alpenquill Demo Atelier",
+    "date": "2026-09-14",
+    "summary": "Fictional invoice for a sample stationery design service, totaling CHF 148.50; clearly marked not payable.",
+    "amount": "148.50",
+    "currency": "CHF",
+    "deadline": "",
+    "reference": "DEMO-AQ-2026-017",
+    "uncertain_fields": []
+  },
+  "school_album": {
+    "category": "School",
+    "document_type": "School letter",
+    "issuer": "Cloudberry Demo School",
+    "date": "2026-09-21",
+    "summary": "Two-page family letter about a free autumn nature discovery afternoon on 8 October 2026, 13:30–15:00. Meet in the school courtyard and bring a rain jacket and reusable water bottle. No payment or registration is required.",
+    "amount": "",
+    "currency": "",
+    "deadline": "",
+    "reference": "",
+    "uncertain_fields": []
+  },
+  "page_order_observed": ["school_page_1.jpg: Page 1/2", "school_page_2.png: Page 2/2"]
+}

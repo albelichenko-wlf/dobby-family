@@ -1,0 +1,2 @@
+# Preserve the synthetic PDF's exact bytes; it is not a text diff.
+fixtures/*.pdf binary

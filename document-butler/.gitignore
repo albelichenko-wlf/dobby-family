@@ -1,0 +1,50 @@
+# Local environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+cache/
+caches/
+.coverage
+htmlcov/
+
+# Private environment settings (only the safe template is publishable)
+.env*
+!/.env.example
+
+# Credentials, OAuth downloads and private keys
+credentials/
+secrets/
+tokens/
+*credential*.json
+*token*.json
+*secret*.json
+*secret*.json.*
+*credential*.json.*
+*token*.json.*
+*token*.pickle
+*credentials*.yaml
+*secrets*.yaml
+*client*.json
+*client*.json.*
+*service*account*.json
+authorized_user*.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Runtime data, locks, logs and temporary artifacts
+state/
+states/
+logs/
+*.log
+*.log.*
+ledger.json
+ledger.tmp
+*.lock
+*.tmp

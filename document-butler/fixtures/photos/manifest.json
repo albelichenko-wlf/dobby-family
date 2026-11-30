@@ -1,0 +1,25 @@
+{
+  "files": [
+    {
+      "file": "single_invoice.jpg",
+      "sha256": "db89eb144b7f276c4ec7afec3fd26fbd0318da3caf116bfd5134d1b224e6e077"
+    },
+    {
+      "file": "school_page_1.jpg",
+      "sha256": "95d647e01de54136131c69af6969323034a303c50476581da901d48eb1d59b98"
+    },
+    {
+      "file": "school_page_2.png",
+      "sha256": "719876257e019e37cb4ff3fc50202bb68e421b57172941bc388e3db70933c9ae"
+    }
+  ],
+  "groups": {
+    "single_invoice": [
+      "single_invoice.jpg"
+    ],
+    "school_album": [
+      "school_page_1.jpg",
+      "school_page_2.png"
+    ]
+  }
+}
